@@ -3,20 +3,20 @@
 <header><strong>Real Menu</strong>DOUBLE CHEESEBURGER</header><footer>DRAG TO EXPLORE<button id="resetView">RESET</button></footer><style>
 body{overflow:hidden}header,footer,#actions{z-index:2}#actions{position:fixed;bottom:max(3vh,env(safe-area-inset-bottom));width:100%;text-align:center;letter-spacing:0}
 footer{bottom:calc(12vh + 32px);font-size:10px;letter-spacing:1px}
-#actions a,#actions button{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;height:46px;box-sizing:border-box;text-decoration:none;font:bold 14px Arial;letter-spacing:0;border-radius:28px;vertical-align:middle;cursor:pointer}
+#actions a,#actions button{display:inline-flex;align-items:center;justify-content:center;padding:0 11px;height:46px;box-sizing:border-box;text-decoration:none;font:bold 13px Arial;letter-spacing:0;border-radius:28px;vertical-align:middle;cursor:pointer}
 #place{background:#fff4df;color:#1b1917}#actions button{margin-left:7px;background:#282828de}#actions [hidden]{display:none}#msg{margin:6px auto 12px;max-width:92%;font:13px/1.35 Arial;text-shadow:0 1px 5px black}
 #feed{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}canvas{position:relative;z-index:1}body.preview #msg{background:#131313ba;padding:7px;border-radius:10px;width:fit-content}
 #size{display:block;margin:8px auto;width:185px;accent-color:#fff4df}#size[hidden]{display:none}
 @media(max-height:590px){footer,header{display:none}#actions{bottom:6px}#msg{margin:3px auto}}
 </style>
 <video id="feed" autoplay playsinline muted hidden></video>
-<div id="actions"><input id="size" type="range" min=".45" max="1.5" step=".01" value="1" aria-label="Preview size" hidden><div id="msg" role="status"></div><a id="place" hidden><img style="opacity:0" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" width="1" height="1">View on your table</a><button id="previewBtn">Camera preview</button></div>
+<div id="actions"><input id="size" type="range" min=".45" max="1.5" step=".01" value="1" aria-label="Preview size" hidden><div id="msg" role="status"></div><a id="place" hidden><img style="opacity:0" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" width="1" height="1">Walk around · AR</a><button id="previewBtn">My wood table</button></div>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),link=$('place'),btn=$('previewBtn'),feed=$('feed'),msg=$('msg'),size=$('size');
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const android=/Android/i.test(navigator.userAgent);
-const hint=ios?'Tap View on your table, move the phone over the table, then walk around it.':android?'Tap View on your table, point at the table, then walk around it or turn it with one finger.':'Scan the QR code with your phone to see it on your table.';
+const hint=ios?'Tap Walk around · AR, move the phone over the table, then walk around it.':android?'Tap Walk around · AR, point at the table, then walk around it or turn it with one finger.':'Scan the QR code with your phone to see it on your table.';
 msg.textContent=hint;
 if(ios){link.rel='ar';link.href='models/burger14.usdz';link.hidden=false}
 if(android){
@@ -25,22 +25,10 @@ if(android){
  link.href='intent://arvr.google.com/scene-viewer/1.0?file='+encodeURIComponent(src)+'&mode=ar_only&title=Real%20Menu%20%C2%B7%20Double%20Cheeseburger#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(fallback)+';end;';
  link.hidden=false;
 }
-if(location.search.includes('preview=1'))msg.textContent='Table tracking unavailable. Try Chrome with Google Play Services for AR or use Camera preview.';
-function closePreview(){
- if(feed.srcObject)feed.srcObject.getTracks().forEach(t=>t.stop());
- feed.srcObject=null;feed.hidden=size.hidden=true;document.body.classList.remove('preview');btn.textContent='Camera preview';link.hidden=!(ios||android);msg.textContent=hint;size.value=1;size.dispatchEvent(new Event('input'));
-}
-btn.onclick=async()=>{
- if(feed.srcObject){closePreview();return}
- btn.disabled=true;
- try{
- feed.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
- await feed.play();feed.hidden=size.hidden=false;link.hidden=true;document.body.classList.add('preview');btn.textContent='Close camera';msg.textContent='Camera preview · drag to turn the burger';
- }catch(e){closePreview();msg.textContent=e.name==='NotAllowedError'?'Allow camera access in your browser settings and retry.':'Camera unavailable. Open in Safari or Chrome on your phone.'}
- finally{btn.disabled=false}
-};
-window.addEventListener('pagehide',closePreview);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&feed.srcObject)closePreview()});
+if(location.search.includes('preview=1'))msg.textContent='Table tracking unavailable. Try Chrome with Google Play Services for AR or use My wood table.';
+btn.onclick=()=>location.href='Wood14.html';
+btn.textContent='My wood table';
+msg.textContent=(ios||android)?'Walk around with native AR, or match your wood table from above.':'Open on your phone for native AR, or try wood table recognition.';
 })();
 </script>
 
@@ -53104,7 +53092,7 @@ let zoomLevel=1,dragPt=null,spinOn=true;
 function drawDemo(){cam.position.z=.34*Math.max(1,1.05/cam.aspect)*zoomLevel;ren.render(sc,cam)}
 onresize=()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();drawDemo()};onresize();
 ren.domElement.onpointerdown=e=>{spinOn=false;dragPt=e;ren.domElement.setPointerCapture(e.pointerId)};
-onpointermove=e=>{if(dragPt){obj.rotation.y+=(e.clientX-dragPt.clientX)*.009;obj.rotation.x=Math.max(-.65,Math.min(.65,obj.rotation.x+(e.clientY-dragPt.clientY)*.007));dragPt=e;drawDemo()}};
+onpointermove=e=>{if(dragPt){obj.rotation.y+=(e.clientX-dragPt.clientX)*.009;obj.rotation.x=Math.max(-1.56,Math.min(1.56,obj.rotation.x+(e.clientY-dragPt.clientY)*.007));dragPt=e;drawDemo()}};
 onpointerup=onpointercancel=()=>dragPt=null;onwheel=e=>{zoomLevel=Math.max(.48,Math.min(1.4,zoomLevel+e.deltaY*.0006));drawDemo()};
 document.getElementById('resetView').onclick=()=>{obj.rotation.set(0,0,0);spinOn=false;zoomLevel=1;drawDemo()};document.getElementById('size').oninput=e=>{zoomLevel=1/Number(e.target.value);drawDemo()};
 function tickDemo(t){if(spinOn){obj.rotation.y=.42*Math.sin(t*.00055);drawDemo()}requestAnimationFrame(tickDemo)}tickDemo(0)
