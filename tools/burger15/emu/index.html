@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<!-- LOGIC TEST ONLY. Runs the real Burger15 app inside the IWER WebXR emulator with a fake
+     horizontal table plane at y = 0.75 m. It proves the placement / anchor / tap / reset code paths
+     execute. It says NOTHING about real ARCore tracking quality (that needs the phone test). -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Burger15 emulator test</title>
+<link rel="stylesheet" href="../../../ar/app.css">
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/three.module.js", "three/addons/": "../../../vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<header><div><div id="restaurant"></div><div id="dish-name"></div><div id="size"></div></div><div id="mode" class="mode"></div></header>
+<footer><div id="hint" role="status"></div><div id="actions"></div></footer>
+<pre id="report" hidden></pre>
+<div id="xr-overlay">
+  <div id="xr-status" class="status" hidden></div>
+  <button id="xr-exit" type="button"></button>
+  <button id="xr-reset" type="button" hidden></button>
+  <button id="xr-copy" type="button" hidden></button>
+  <pre id="xr-hud" hidden></pre>
+</div>
+<script type="module">
+import { XRDevice, metaQuest3 } from './iwer.module.js';
+
+const TABLE_Y = 0.75;
+class TablePlaneSEM {                 // minimal synthetic environment: one infinite horizontal plane
+  constructor() {
+    this.trackedPlanes = new Set();
+    this.trackedMeshes = new Set();
+    this.environmentCanvas = document.createElement('canvas');
+    this.environmentCanvas.width = this.environmentCanvas.height = 4;
+    const g = this.environmentCanvas.getContext('2d'); g.fillStyle = '#6b4a2f'; g.fillRect(0, 0, 4, 4);
+    Object.assign(this.environmentCanvas.style, { position: 'fixed', inset: 0, width: '100%', height: '100%' });
+  }
+  computeHitTestResults(m) {           // m: column-major ray pose; ray goes along its -Z
+    const o = [m[12], m[13], m[14]], d = [-m[8], -m[9], -m[10]];
+    if (Math.abs(d[1]) < 1e-6) return [];
+    const t = (TABLE_Y - o[1]) / d[1];
+    if (t <= 0) return [];
+    const p = [o[0] + d[0] * t, TABLE_Y, o[2] + d[2] * t];
+    return [new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, p[0],p[1],p[2],1])];
+  }
+  computeDepthBuffer() { return null; }
+  render() {}
+}
+
+const device = new XRDevice(metaQuest3);
+device.installSEM(TablePlaneSEM);
+device.installRuntime({ forceInstall: true });
+// make the app take its Android path (it routes on the user agent)
+Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 15; Emulator) AppleWebKit/537.36 Chrome/143 Mobile Safari/537.36', configurable: true });
+window.__device = device;
+
+// look-at helper: quaternion for a viewer at `from` looking at `to` (y up)
+window.__lookAt = (from, to) => {
+  const f = [to[0]-from[0], to[1]-from[1], to[2]-from[2]], l = Math.hypot(...f); f.forEach((v,i)=>f[i]=v/l);
+  const yaw = Math.atan2(-f[0], -f[2]), pitch = Math.asin(f[1]);
+  const cy = Math.cos(yaw/2), sy = Math.sin(yaw/2), cp = Math.cos(pitch/2), sp = Math.sin(pitch/2);
+  // q = qYaw * qPitch
+  const q = { x: cy*sp, y: sy*cp, z: -sy*sp, w: cy*cp };
+  device.position.set(...from);
+  device.quaternion.set(q.x, q.y, q.z, q.w);
+};
+window.__tap = async () => {
+  const c = device.controllers.right;
+  c.updateButtonValue('trigger', 1);
+  await new Promise(r => setTimeout(r, 120));
+  c.updateButtonValue('trigger', 0);
+  await new Promise(r => setTimeout(r, 120));
+};
+__lookAt([0, 1.2, 0.45], [0, TABLE_Y, 0]);
+const s = document.createElement('script');
+s.type = 'module';
+s.src = '../../../ar/app.js';
+s.dataset.restaurant = 'demo';
+s.dataset.dish = 'burger15';
+document.body.appendChild(s);
+</script>
+</body>
+</html>

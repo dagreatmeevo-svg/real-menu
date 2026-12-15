@@ -1,0 +1,19 @@
+{
+  "restaurant": {
+    "id": "demo",
+    "name": { "en": "Real Menu", "ar": "ريل منيو" }
+  },
+  "dishes": {
+    "burger15": {
+      "name": { "en": "Double cheeseburger", "ar": "دبل تشيز برغر" },
+      "glb": "models/burger15.glb",
+      "web_glb": "models/burger15.web.glb",
+      "usdz": "models/burger15.usdz",
+      "front_yaw_deg": 0,
+      "scale": 1.0,
+      "size_cm": { "width": 11.4, "depth": 12.0, "height": 6.7 },
+      "size_verified": false,
+      "source": "Photogrammetry scan (scans/burger14, 119 photos). Scale constant not yet checked against a measured burger."
+    }
+  }
+}

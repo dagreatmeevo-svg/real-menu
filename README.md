@@ -15,3 +15,16 @@ on the real table with WebXR (Android Chrome).
 - Burger model: ["Burger Realistic (Free)"](https://sketchfab.com/3d-models/burger-realistic-free-18e59d7dbd2243c69f469e0f056f44c4)
   by erebus3d, licensed [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Split into named layers, rescaled and compressed.
 - [three.js](https://threejs.org) r128 (MIT).
+
+## Burger15 (Dec 2026): world-tracked AR
+
+`Burger15.html` replaces the paper/wood trackers (Burger14, Paper14 and Wood14 stay as they were):
+
+- **Android Chrome + ARCore:** WebXR `immersive-ar` in the page. One tap places the dish on a detected table plane and anchors it (`XRAnchor`). It cannot be moved again except with **Reset placement**.
+- **iPhone:** AR Quick Look (`models/burger15.usdz`, scaling disabled).
+- **Everything else:** an interactive 3D preview labelled "3D preview · not AR".
+- Any dish of any restaurant: `ar/?r=<restaurant>&d=<dish>` reads `catalog/<restaurant>.json`.
+- Add `?debug=1` for the measurement panel used in `docs/BURGER15_TEST.md`.
+- Background and decisions: `docs/ARCHITECTURE.md`. Printable tracking placemat: `placemat/`.
+- Model: `tools/burger15/build_model.py` (Blender) turns the scan into `burger15.glb` / `.usdz` with smooth normals. Then `gltf-transform meshopt` produces `burger15.web.glb`.
+- Emulator logic test: `tools/burger15/emu/index.html?debug=1` (IWER; not evidence of tracking quality).
