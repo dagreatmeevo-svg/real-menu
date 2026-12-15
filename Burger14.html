@@ -10,7 +10,7 @@ footer{bottom:calc(12vh + 32px);font-size:10px;letter-spacing:1px}
 @media(max-height:590px){footer,header{display:none}#actions{bottom:6px}#msg{margin:3px auto}}
 </style>
 <video id="feed" autoplay playsinline muted hidden></video>
-<div id="actions"><input id="size" type="range" min=".45" max="1.5" step=".01" value="1" aria-label="Preview size" hidden><div id="msg" role="status"></div><a id="place" hidden><img style="opacity:0" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" width="1" height="1">Walk around · AR</a><button id="previewBtn">My wood table</button></div>
+<div id="actions"><input id="size" type="range" min=".45" max="1.5" step=".01" value="1" aria-label="Preview size" hidden><div id="msg" role="status"></div><a id="place" hidden><img style="opacity:0" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" width="1" height="1">Walk around · AR</a><button id="previewBtn">My lined paper</button></div>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),link=$('place'),btn=$('previewBtn'),feed=$('feed'),msg=$('msg'),size=$('size');
@@ -25,10 +25,10 @@ if(android){
  link.href='intent://arvr.google.com/scene-viewer/1.0?file='+encodeURIComponent(src)+'&mode=ar_only&title=Real%20Menu%20%C2%B7%20Double%20Cheeseburger#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(fallback)+';end;';
  link.hidden=false;
 }
-if(location.search.includes('preview=1'))msg.textContent='Table tracking unavailable. Try Chrome with Google Play Services for AR or use My wood table.';
-btn.onclick=()=>location.href='Wood14.html';
-btn.textContent='My wood table';
-msg.textContent=(ios||android)?'Walk around with native AR, or match your wood table from above.':'Open on your phone for native AR, or try wood table recognition.';
+if(location.search.includes('preview=1'))msg.textContent='Table tracking unavailable. Try Chrome with Google Play Services for AR or use My lined paper.';
+btn.onclick=()=>location.href='Paper14.html';
+btn.textContent='My lined paper';
+msg.textContent=(ios||android)?'Walk around with native AR, or track your lined paper.':'Open on your phone for native AR, or try lined paper tracking.';
 })();
 </script>
 
