@@ -43,7 +43,15 @@ export async function loadDish(dish, root, onProgress) {
   dishRoot.add(shadowCatcher);
 
   dishRoot.userData.size = size;
+  dishRoot.userData.layers = (dish.layers || []).map(l => ({ ...l, obj: model.getObjectByName(l.node) })).filter(l => l.obj)
+    .map(l => ({ ...l, baseY: l.obj.position.y, center: new THREE.Box3().setFromObject(l.obj).getCenter(new THREE.Vector3()) }));
   return dishRoot;
+}
+
+// Lift the layers apart to show what is inside. t = 0 closed, 1 open. AR always uses t = 0.
+export const LAYER_GAP = 0.02;
+export function setExplode(dishRoot, t) {
+  dishRoot.userData.layers.forEach((l, i) => { l.obj.position.y = l.baseY + i * LAYER_GAP * t; });
 }
 
 // Soft ambient-occlusion pad right under the food: this is what makes it "sit" on the table.

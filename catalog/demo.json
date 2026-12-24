@@ -1,11 +1,17 @@
 {
   "restaurant": {
     "id": "demo",
-    "name": { "en": "Real Menu", "ar": "ريل منيو" }
+    "name": { "en": "Real Menu", "ar": "ريل منيو" },
+    "demo": true
   },
+  "order": ["burger15", "brioche-double", "classic"],
   "dishes": {
     "burger15": {
       "name": { "en": "Double cheeseburger", "ar": "دبل تشيز برغر" },
+      "desc": { "en": "Two beef patties, melted cheddar, lettuce and house sauce", "ar": "قطعتا لحم، شيدر ذائب، خس وصوص البيت" },
+      "price_iqd": 8000,
+      "image": "menu/img/burger15.webp",
+      "color": "#c4281b", "ink": "#ffffff", "button": "#f7b21a", "button_ink": "#2a1206",
       "glb": "models/burger15.glb",
       "web_glb": "models/burger15.web.glb",
       "usdz": "models/burger15.usdz",
@@ -14,6 +20,57 @@
       "size_cm": { "width": 11.4, "depth": 12.0, "height": 6.7 },
       "size_verified": false,
       "source": "Photogrammetry scan (scans/burger14, 119 photos). Scale constant not yet checked against a measured burger."
+    },
+    "brioche-double": {
+      "name": { "en": "Brioche double", "ar": "دبل بريوش" },
+      "desc": { "en": "Two beef patties, double cheddar, lettuce and mayo in a brioche bun", "ar": "قطعتا لحم، شيدر مضاعف، خس ومايونيز في خبز البريوش" },
+      "price_iqd": 10000,
+      "image": "menu/img/brioche-double.webp",
+      "color": "#1f5a38", "ink": "#ffffff", "button": "#f7b21a", "button_ink": "#2a1206",
+      "glb": "models/brioche-double.glb",
+      "web_glb": "models/brioche-double.web.glb",
+      "usdz": "models/brioche-double.usdz",
+      "front_yaw_deg": 0,
+      "scale": 1.0,
+      "size_cm": { "width": 13.5, "depth": 13.3, "height": 9.4 },
+      "size_verified": false,
+      "layers": [
+        { "node": "BUN_bottom", "en": "Bottom bun", "ar": "الخبز السفلي" },
+        { "node": "SAUCE_mayo", "en": "Mayo", "ar": "مايونيز" },
+        { "node": "LETTUCE_leaf", "en": "Lettuce", "ar": "خس" },
+        { "node": "LETTUCE_leaf_inner" },
+        { "node": "PATTY_lower", "en": "Beef patty", "ar": "قطعة لحم" },
+        { "node": "CHEESE_lower", "en": "Cheddar", "ar": "شيدر" },
+        { "node": "PATTY_upper", "en": "Second patty", "ar": "قطعة لحم" },
+        { "node": "CHEESE_upper", "en": "Cheddar", "ar": "شيدر" },
+        { "node": "BUN_top", "en": "Brioche bun", "ar": "خبز البريوش" }
+      ],
+      "source": "Modelled in Blender (models/jutsu-burger.glb)."
+    },
+    "classic": {
+      "name": { "en": "Classic burger", "ar": "برغر كلاسيك" },
+      "desc": { "en": "One beef patty, cheese, tomato, pickles and lettuce", "ar": "قطعة لحم، جبن، طماطم، خيار مخلل وخس" },
+      "price_iqd": 6000,
+      "image": "menu/img/classic.webp",
+      "color": "#ffdc7a", "ink": "#2a1206", "button": "#c4281b", "button_ink": "#ffffff",
+      "glb": "models/classic.glb",
+      "web_glb": "models/classic.web.glb",
+      "usdz": "models/classic.usdz",
+      "front_yaw_deg": 0,
+      "scale": 1.0,
+      "size_cm": { "width": 11.4, "depth": 11.5, "height": 6.6 },
+      "size_verified": false,
+      "layers": [
+        { "node": "bun_bottom", "en": "Bottom bun", "ar": "الخبز السفلي" },
+        { "node": "lettuce", "en": "Lettuce", "ar": "خس" },
+        { "node": "patty", "en": "Beef patty", "ar": "قطعة لحم" },
+        { "node": "cheese", "en": "Cheese", "ar": "جبن" },
+        { "node": "pickles", "en": "Pickles", "ar": "خيار مخلل" },
+        { "node": "tomato", "en": "Tomato", "ar": "طماطم" },
+        { "node": "bun_top", "en": "Sesame bun", "ar": "خبز بالسمسم" }
+      ],
+      "credit": { "text": "Burger Realistic (Free) by erebus3d, CC BY 4.0", "url": "https://sketchfab.com/3d-models/burger-realistic-free-18e59d7dbd2243c69f469e0f056f44c4" },
+      "source": "Sketchfab model, CC BY 4.0, rescaled to 11.5 cm."
     }
   }
 }

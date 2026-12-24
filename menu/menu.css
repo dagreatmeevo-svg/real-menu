@@ -1,0 +1,37 @@
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; background: #2a1206; }
+body { font: 400 16px/1.7 Alexandria, "Segoe UI", Tahoma, sans-serif; color: #fff; overflow-x: hidden; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid var(--ink, #fff); outline-offset: 3px; }
+
+.band { background: var(--band); color: var(--ink); padding: 28px 20px 36px; overflow: hidden; }
+.top { display: flex; justify-content: space-between; align-items: center; max-width: 1080px; margin: 0 auto; }
+.band:first-child { padding-top: max(14px, env(safe-area-inset-top)); }
+.brand { font-weight: 600; font-size: 17px; }
+.lang { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; margin-inline-end: -8px; text-underline-offset: 5px; font-size: 15px; }
+h1 { max-width: 1080px; margin: 14px auto 0; font-weight: 900; font-size: clamp(33px, 9.6vw, 72px); line-height: 1.32; text-wrap: balance; }
+html[lang=en] h1 { line-height: 1.1; letter-spacing: -.02em; }
+
+.dish { position: relative; max-width: 1080px; margin: 0 auto; }
+.pic { display: block; width: 122%; max-width: none; height: auto; margin: -7% -11% -9%; }
+.band:not(:first-child) .pic { margin-top: -12%; }
+.info { position: relative; }
+.line { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; }
+h2 { font-weight: 900; font-size: clamp(27px, 7.6vw, 46px); line-height: 1.35; }
+.price { font-weight: 600; font-size: 20px; white-space: nowrap; }
+.desc { margin-top: 4px; max-width: 34em; }
+.go { display: flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 18px; padding: 0 28px; border-radius: 14px;
+  background: var(--btn); color: var(--btn-ink); font-weight: 600; font-size: 17px; text-decoration: none; }
+.go:active { transform: translateY(2px); }
+
+footer { padding: 24px 20px calc(28px + env(safe-area-inset-bottom)); font-size: 13px; color: #e9d8cc; max-width: 1120px; margin: 0 auto; }
+.missing { padding: 30vh 24px; text-align: center; font-size: 18px; }
+
+@media (min-width: 800px) {
+  .band { padding: 40px 48px; }
+  .dish { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 32px; }
+  .band:nth-child(even) .pic { order: 2; }
+  .band:nth-child(even) .dish { grid-template-columns: 1fr 1.15fr; }
+  .pic, .band:not(:first-child) .pic { width: 112%; margin: -4% -6%; }
+  .go { display: inline-flex; }
+}

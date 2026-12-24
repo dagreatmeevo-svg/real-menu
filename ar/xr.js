@@ -96,11 +96,19 @@ export async function startAR({ dishRoot, overlay, ui, debug, onEnd }) {
   scene.add(holder);
 
   // ---- session
-  const session = await navigator.xr.requestSession('immersive-ar', {
-    requiredFeatures: ['hit-test'],
-    optionalFeatures: ['anchors', 'dom-overlay', 'light-estimation'],
-    domOverlay: { root: overlay },
-  });
+  let session;
+  try {
+    session = await navigator.xr.requestSession('immersive-ar', {
+      requiredFeatures: ['hit-test'],
+      optionalFeatures: ['anchors', 'dom-overlay', 'light-estimation'],
+      domOverlay: { root: overlay },
+    });
+  } catch (e) {                               // camera refused, or AR services missing: leave no dead canvas behind
+    holder.remove(dishRoot);
+    renderer.domElement.remove();
+    renderer.dispose();
+    throw e;
+  }
   // Taps on our own buttons must not reach the XR session as "select".
   overlay.addEventListener('beforexrselect', e => { if (e.target.closest('button,a,[data-noxr]')) e.preventDefault(); });
 

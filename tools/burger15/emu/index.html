@@ -14,8 +14,8 @@
 </head>
 <body>
 <div id="stage"></div>
-<header><div><div id="restaurant"></div><div id="dish-name"></div><div id="size"></div></div><div id="mode" class="mode"></div></header>
-<footer><div id="hint" role="status"></div><div id="actions"></div></footer>
+<header></header>
+<footer></footer>
 <pre id="report" hidden></pre>
 <div id="xr-overlay">
   <div id="xr-status" class="status" hidden></div>
@@ -78,7 +78,7 @@ const s = document.createElement('script');
 s.type = 'module';
 s.src = '../../../ar/app.js';
 s.dataset.restaurant = 'demo';
-s.dataset.dish = 'burger15';
+s.dataset.dish = 'burger15';           // or ?d=<dish id>
 document.body.appendChild(s);
 </script>
 </body>

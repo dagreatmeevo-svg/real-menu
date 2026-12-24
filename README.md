@@ -28,3 +28,11 @@ on the real table with WebXR (Android Chrome).
 - Background and decisions: `docs/ARCHITECTURE.md`. Printable tracking placemat: `placemat/`.
 - Model: `tools/burger15/build_model.py` (Blender) turns the scan into `burger15.glb` / `.usdz` with smooth normals. Then `gltf-transform meshopt` produces `burger15.web.glb`.
 - Emulator logic test: `tools/burger15/emu/index.html?debug=1` (IWER; not evidence of tracking quality).
+
+## Demo menu (Dec 2026)
+
+`menu/?r=<restaurant>` is the page a table QR opens: Arabic first, English toggle, prices, one colour band per dish. Each dish links to `ar/?r=<restaurant>&d=<dish>` (3D, "see what's inside", AR). The site root redirects to it; old `?dish=` QR codes still open the old viewer.
+
+- Everything is read from `catalog/<restaurant>.json`: name, description, `price_iqd`, picture, colours, layers, credit. Demo prices are examples.
+- `tools/menu/build_dishes.py` (Blender) makes the plain GLB, the iPhone USDZ (JPG textures only: Quick Look cannot read WebP) and the menu picture from the same model. Then `gltf-transform webp` + `meshopt` make `<dish>.web.glb`, and `tools/menu/feather.py` softens the picture's shadow.
+- Emulator check for any dish: `tools/burger15/emu/index.html?debug=1&d=<dish>`. Run one at a time; several at once drop taps.

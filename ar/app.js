@@ -7,6 +7,7 @@
 import { loadDish, setDishOpacity } from './dish.js';
 import { startViewer } from './viewer3d.js';
 import { xrSupported, startAR } from './xr.js';
+import { lang, pick, num, price, langLink } from './lang.js';
 
 const ROOT = new URL('../', import.meta.url);
 const $ = s => document.querySelector(s);
@@ -15,7 +16,6 @@ const boot = document.querySelector('script[data-dish]')?.dataset || {};
 const restaurantId = (params.get('r') || boot.restaurant || 'demo').replace(/[^a-z0-9_-]/gi, '');
 const dishId = (params.get('d') || boot.dish || '').replace(/[^a-z0-9_-]/gi, '');
 const debug = params.has('debug');
-const lang = params.get('lang') || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en');
 
 const T = {
   en: {
@@ -42,6 +42,12 @@ const T = {
     arFailed: 'AR could not start: ',
     copy: 'Copy test report',
     copied: 'Report copied',
+    menu: 'Menu',
+    inside: "See what's inside",
+    close: 'Close the burger',
+    cm: 'cm',
+    noMenu: 'We could not find this dish. Scan the QR code on your table again.',
+    noModel: 'The dish did not load. Check your connection, then reload the page.',
   },
   ar: {
     loading: 'جارٍ تحميل الطبق…',
@@ -67,11 +73,24 @@ const T = {
     arFailed: 'تعذر تشغيل الواقع المعزز: ',
     copy: 'نسخ تقرير الاختبار',
     copied: 'تم النسخ',
+    menu: 'القائمة',
+    inside: 'شاهد ما بداخله',
+    close: 'أغلق البرغر',
+    cm: 'سم',
+    noMenu: 'لم نجد هذا الطبق. امسح رمز QR الموجود على الطاولة مرة أخرى.',
+    noModel: 'لم يتم تحميل الطبق. تحقق من الاتصال ثم أعد تحميل الصفحة.',
   },
-}[lang === 'ar' ? 'ar' : 'en'];
+}[lang];
 
-document.documentElement.lang = lang === 'ar' ? 'ar' : 'en';
-document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+// Page furniture is built here so every entry page (ar/, Burger15.html, emulator) stays identical.
+$('header').innerHTML = `
+  <nav><a id="back"></a><a id="lang"></a></nav>
+  <div id="title"><h1 id="dish-name"></h1><p id="price"></p></div>
+  <p id="desc"></p>`;
+$('footer').innerHTML = `
+  <p class="facts"><span id="mode" class="mode"></span><span id="size"></span></p>
+  <div id="hint" role="status"></div><div id="actions"></div><p id="credit"></p>`;
+langLink($('#lang'));
 
 const ua = navigator.userAgent;
 const isAndroid = /Android/i.test(ua);
@@ -92,22 +111,69 @@ async function main() {
     catalog = await (await fetch(new URL(`catalog/${restaurantId}.json`, ROOT))).json();
     dish = catalog.dishes[dishId] || Object.values(catalog.dishes)[0];
   } catch (e) {
-    say('Menu not found.');
+    say(T.noMenu);
     return;
   }
-  const name = dish.name[lang === 'ar' ? 'ar' : 'en'] || dish.name.en;
+  const name = pick(dish.name);
   $('#dish-name').textContent = name;
-  $('#restaurant').textContent = catalog.restaurant.name[lang === 'ar' ? 'ar' : 'en'] || catalog.restaurant.name.en;
-  document.title = `${name} · ${catalog.restaurant.name.en}`;
+  $('#price').textContent = price(dish.price_iqd);
+  $('#desc').textContent = pick(dish.desc);
+  $('#back').href = new URL(`menu/?r=${restaurantId}&lang=${lang}`, ROOT).href;
+  $('#back').textContent = T.menu;
+  document.title = `${name} · ${pick(catalog.restaurant.name)}`;
+  const css = document.documentElement.style;
+  if (dish.color) {
+    css.setProperty('--band', dish.color); css.setProperty('--ink', dish.ink);
+    css.setProperty('--btn', dish.button); css.setProperty('--btn-ink', dish.button_ink);
+    $('meta[name=theme-color]')?.setAttribute('content', dish.color);
+  }
   const s = dish.size_cm;
-  if (s) $('#size').textContent = `${T.sizeNote}: ${Math.round(Math.max(s.width, s.depth))} × ${Math.round(s.height)} cm`;
+  if (s) $('#size').textContent = `${T.sizeNote}: ${num(Math.round(Math.max(s.width, s.depth)))} × ${num(Math.round(s.height))} ${T.cm}`;
+  if (dish.credit) {
+    const c = link(dish.credit.text, dish.credit.url, '');
+    c.className = ''; c.dir = 'ltr';
+    $('#credit').append(c);
+  }
 
+  // The menu picture is rendered from the same model, so it stands in while the 3D file downloads.
+  let poster = null;
+  if (dish.image) {
+    poster = document.createElement('img');
+    poster.id = 'poster'; poster.alt = ''; poster.src = new URL(dish.image, ROOT).href;
+    const mid = ($('#title').getBoundingClientRect().bottom + $('footer').getBoundingClientRect().top) / 2;
+    poster.style.top = `${mid}px`;
+    $('#stage').append(poster);
+  }
   say(T.loading);
-  const dishRoot = await loadDish(dish, ROOT, p => say(`${T.loading} ${Math.round(p * 100)}%`));
-  const viewer = startViewer($('#stage'), dishRoot);
+  let dishRoot;
+  try {
+    dishRoot = await loadDish(dish, ROOT, p => say(`${T.loading} ${num(Math.round(p * 100))}%`));
+  } catch (e) { console.error(e); say(T.noModel); return; }
+  dishRoot.userData.layers.forEach(l => { l.label = pick(l); });
+  const viewer = startViewer($('#stage'), dishRoot, () => poster?.remove());   // swap on the first 3D frame
   say('');
 
   const act = $('#actions');
+  let inside = null;
+  if (dishRoot.userData.layers.length) {
+    inside = button(T.inside, 'secondary');
+    inside.setAttribute('aria-pressed', 'false');
+    inside.onclick = () => {
+      const on = inside.getAttribute('aria-pressed') !== 'true';
+      inside.setAttribute('aria-pressed', on);
+      inside.textContent = on ? T.close : T.inside;
+      document.body.classList.toggle('open', on);
+      viewer.setOpen(on);
+    };
+    act.append(inside);
+  }
+  const closeInside = () => {                 // AR always shows the closed, real-size dish
+    if (!inside) return;
+    inside.setAttribute('aria-pressed', 'false');
+    inside.textContent = T.inside;
+    document.body.classList.remove('open');
+    viewer.closeNow();
+  };
   const xr = isAndroid && !inAppBrowser && await xrSupported();
 
   if (xr) {
@@ -115,6 +181,7 @@ async function main() {
     const btn = button(T.viewTable, 'primary');
     btn.onclick = async () => {
       btn.disabled = true;
+      closeInside();
       viewer.pause();
       document.body.classList.add('in-ar');
       setDishOpacity(dishRoot, 0);
@@ -139,7 +206,7 @@ async function main() {
         say(T.arFailed + (e.message || e));
       }
     };
-    act.append(btn);
+    act.prepend(btn);
     say(T.previewHelp);
   } else if (isIOS && quickLook) {
     setMode('native', T.modeQL);
@@ -153,14 +220,14 @@ async function main() {
     img.alt = '';
     img.width = img.height = 1;
     a.append(img, document.createTextNode(T.viewTable));
-    act.append(a);
+    act.prepend(a);
     say(T.previewHelp);
   } else if (isAndroid) {
     setMode('preview', T.modePreview);
     if (inAppBrowser) {
       const u = location.href.replace(/^https:\/\//, '');
       const a = link(T.openChrome, `intent://${u}#Intent;scheme=https;package=com.android.chrome;end`, 'primary');
-      act.append(a);
+      act.prepend(a);
       say(T.inApp);
     } else {
       // Scene Viewer also needs ARCore; if missing it returns here with ?noar=1
@@ -170,7 +237,7 @@ async function main() {
         '&mode=ar_only&resizable=false&title=' + encodeURIComponent(name) +
         '#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=' +
         encodeURIComponent(back.href) + ';end;';
-      if (!params.has('noar')) act.append(link(T.tryScene, sv, 'secondary'));
+      if (!params.has('noar')) act.prepend(link(T.tryScene, sv, 'secondary'));
       say(params.has('noar') ? T.sceneFailed : T.noXR);
     }
   } else {
