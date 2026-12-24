@@ -36,3 +36,9 @@ on the real table with WebXR (Android Chrome).
 - Everything is read from `catalog/<restaurant>.json`: name, description, `price_iqd`, picture, colours, layers, credit. Demo prices are examples.
 - `tools/menu/build_dishes.py` (Blender) makes the plain GLB, the iPhone USDZ (JPG textures only: Quick Look cannot read WebP) and the menu picture from the same model. Then `gltf-transform webp` + `meshopt` make `<dish>.web.glb`, and `tools/menu/feather.py` softens the picture's shadow.
 - Emulator check for any dish: `tools/burger15/emu/index.html?debug=1&d=<dish>`. Run one at a time; several at once drop taps.
+
+### Camera view (phones without AR tracking)
+
+`ar/camview.js` opens the rear camera inside the page when the browser has no WebXR AR, or when AR refuses to start. The dish sits on the table plane using the phone's motion sensors: it holds its place while the phone turns or tilts, one tap locks it, a drag turns it, a pinch adjusts size. It does **not** follow the phone when the customer walks (that needs ARCore / Quick Look), and the page says so. Size assumes a 70 degree camera held about 38 cm above the table, so it is approximate.
+
+On a computer the dish page shows a QR code instead (`tools/menu/make_codes.py`). `tools/burger15/clean_crown.py` removed the green scan colour from the top of the scanned bun.

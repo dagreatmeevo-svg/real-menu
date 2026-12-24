@@ -3,10 +3,12 @@
 // Picks the strongest AR path the phone really has and says which one it is:
 //   1. Android Chrome + ARCore  -> WebXR immersive-ar in this page (world tracking + anchor)
 //   2. iPhone / iPad            -> Apple AR Quick Look (native ARKit world tracking)
-//   3. anything else            -> interactive 3D preview, labelled "not AR"
+//   3. any other phone          -> live camera view (camview.js): turns with the phone, does not track walking
+//   4. computer                 -> interactive 3D preview + QR code to open the dish on a phone
 import { loadDish, setDishOpacity } from './dish.js';
 import { startViewer } from './viewer3d.js';
 import { xrSupported, startAR } from './xr.js';
+import { cameraAvailable, startCameraView } from './camview.js';
 import { lang, pick, num, price, langLink } from './lang.js';
 
 const ROOT = new URL('../', import.meta.url);
@@ -20,7 +22,15 @@ const debug = params.has('debug');
 const T = {
   en: {
     loading: 'Loading the dish…',
-    viewTable: 'View on your table',
+    viewTable: 'Open camera and place it',
+    camStay: 'This phone has no full AR tracking. Stay in your place while the camera is open.',
+    camAim: 'Point the camera down at the table',
+    camReady: 'Tap to place it',
+    camPlaced: 'Drag to turn it, pinch to adjust the size',
+    camDenied: 'Camera access is off. Allow the camera for this site in your browser settings, then try again.',
+    camNone: 'No camera was found on this device.',
+    camFail: 'The camera did not open. Close other apps that use it, then try again.',
+    scan: 'Scan with your phone to see it on your table.',
     modeXR: 'Live AR · tracked to your table',
     modeQL: 'AR on iPhone · Apple Quick Look',
     modePreview: '3D preview · not AR',
@@ -51,7 +61,15 @@ const T = {
   },
   ar: {
     loading: 'جارٍ تحميل الطبق…',
-    viewTable: 'اعرضه على طاولتك',
+    viewTable: 'افتح الكاميرا وضعه على طاولتك',
+    camStay: 'هذا الهاتف لا يدعم التتبع الكامل، فابقَ في مكانك أثناء فتح الكاميرا.',
+    camAim: 'وجّه الكاميرا نحو الطاولة',
+    camReady: 'المس الشاشة لوضع الطبق',
+    camPlaced: 'اسحب لتدويره، وقرّب بإصبعين لضبط الحجم',
+    camDenied: 'الكاميرا غير مسموحة. اسمح بها لهذا الموقع من إعدادات المتصفح ثم حاول مرة أخرى.',
+    camNone: 'لم نجد كاميرا في هذا الجهاز.',
+    camFail: 'لم تفتح الكاميرا. أغلق التطبيقات الأخرى التي تستخدمها ثم حاول مرة أخرى.',
+    scan: 'امسح الرمز بهاتفك لتراه على طاولتك.',
     modeXR: 'واقع معزز حي · مثبت على طاولتك',
     modeQL: 'واقع معزز على آيفون · Apple Quick Look',
     modePreview: 'معاينة ثلاثية الأبعاد · ليست واقعاً معززاً',
@@ -174,6 +192,37 @@ async function main() {
     document.body.classList.remove('open');
     viewer.closeNow();
   };
+  function cameraButton(cls) {
+    if (!cameraAvailable()) return null;
+    const b = button(T.viewTable, cls);
+    b.id = 'open-camera';
+    b.onclick = async () => {
+      b.disabled = true;
+      const back = () => {
+        document.body.classList.remove('in-ar');
+        setDishOpacity(dishRoot, 1);
+        viewer.resume();
+        b.disabled = false;
+      };
+      try {
+        closeInside();
+        viewer.pause();
+        const view = await startCameraView({
+          dishRoot,
+          overlay: $('#xr-overlay'),
+          ui: arUI({ scanning: T.camAim, ready: T.camReady, placed: T.camPlaced }),
+          onEnd: back,
+        });
+        document.body.classList.add('in-ar');
+        if (debug) window.__cam = view;
+      } catch (e) {
+        console.error(e);
+        back();
+        say(e.name === 'NotAllowedError' ? T.camDenied : e.name === 'NotFoundError' ? T.camNone : T.camFail);
+      }
+    };
+    return b;
+  }
   const xr = isAndroid && !inAppBrowser && await xrSupported();
 
   if (xr) {
@@ -204,6 +253,8 @@ async function main() {
         viewer.resume();
         btn.disabled = false;
         say(T.arFailed + (e.message || e));
+        const cam = !$('#open-camera') && cameraButton('primary');   // full AR refused to start: still show it on the camera
+        if (cam) btn.replaceWith(cam);
       }
     };
     act.prepend(btn);
@@ -222,15 +273,17 @@ async function main() {
     a.append(img, document.createTextNode(T.viewTable));
     act.prepend(a);
     say(T.previewHelp);
-  } else if (isAndroid) {
+  } else if (isAndroid || isIOS) {
     setMode('preview', T.modePreview);
-    if (inAppBrowser) {
+    const cam = cameraButton('primary');
+    say(cam ? T.camStay : T.noXR);
+    if (inAppBrowser && isAndroid) {
       const u = location.href.replace(/^https:\/\//, '');
-      const a = link(T.openChrome, `intent://${u}#Intent;scheme=https;package=com.android.chrome;end`, 'primary');
-      act.prepend(a);
+      act.prepend(link(T.openChrome, `intent://${u}#Intent;scheme=https;package=com.android.chrome;end`, cam ? 'secondary' : 'primary'));
       say(T.inApp);
-    } else {
-      // Scene Viewer also needs ARCore; if missing it returns here with ?noar=1
+    } else if (isAndroid && !('xr' in navigator)) {
+      // A browser without WebXR on a phone that may still have ARCore: offer Google's own viewer too.
+      // If ARCore is missing it returns here with ?noar=1
       const back = new URL(location.href); back.searchParams.set('noar', '1');
       const file = new URL(dish.glb, ROOT).href;
       const sv = 'intent://arvr.google.com/scene-viewer/1.0?file=' + encodeURIComponent(file) +
@@ -238,10 +291,14 @@ async function main() {
         '#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=' +
         encodeURIComponent(back.href) + ';end;';
       if (!params.has('noar')) act.prepend(link(T.tryScene, sv, 'secondary'));
-      say(params.has('noar') ? T.sceneFailed : T.noXR);
+      else if (!cam) say(T.sceneFailed);
     }
+    if (cam) act.prepend(cam);
   } else {
     setMode('preview', T.modePreview);
+    const code = document.createElement('img');
+    code.id = 'code'; code.alt = T.scan; code.src = new URL(`menu/codes/${restaurantId}-${dishId || 'menu'}.svg`, ROOT).href;
+    code.onload = () => { $('footer').prepend(code); say(T.scan); };
     say(T.desktop);
   }
   if (debug) $('#mode').textContent += ` · xr=${xr} ql=${!!quickLook} inapp=${inAppBrowser}`;
@@ -262,15 +319,15 @@ function link(text, href, cls) {
 }
 
 // Overlay shown inside the AR session (WebXR DOM overlay): one status line, Reset, Close.
-function arUI() {
+function arUI(own) {
   const status = $('#xr-status'), reset = $('#xr-reset'), exit = $('#xr-exit'), hud = $('#xr-hud'), copy = $('#xr-copy');
   reset.textContent = T.reset;
   exit.textContent = '✕';
   exit.setAttribute('aria-label', T.exit);
   copy.textContent = T.copy;
-  hud.hidden = copy.hidden = !debug;
+  hud.hidden = copy.hidden = !debug || !!own;
   let cur = '', placedAt = 0, reportFn = null;
-  const text = { scanning: T.scanning, ready: T.ready, placed: T.placed, lost: T.lost, 'lost-long': T.lostLong };
+  const text = { scanning: T.scanning, ready: T.ready, placed: T.placed, lost: T.lost, 'lost-long': T.lostLong, ...own };
   let lastHud = 0;
   return {
     state(s) {

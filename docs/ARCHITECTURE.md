@@ -44,7 +44,8 @@ QR → https://…/Burger15.html
         ├─ Android + Chrome + ARCore ─► WebXR immersive-ar in the page (our code, full control)
         │                                 hit-test → one tap → XRAnchor → locked
         ├─ iPhone / iPad ───────────────► AR Quick Look (USDZ, native ARKit), scaling disabled
-        ├─ Android, no WebXR ───────────► "3D preview · not AR" + optional Google AR viewer
+        ├─ Android, no WebXR ───────────► camera view in the page (camview.js: turns with the phone, no walking)
+        │                                 + optional Google AR viewer
         │                                 (Scene Viewer; returns to preview if no ARCore)
         ├─ in-app browser (Instagram …)─► "Open in Chrome" button
         └─ desktop ─────────────────────► "3D preview · not AR"
